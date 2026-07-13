@@ -94,7 +94,7 @@ export const ProductListPage: React.FC = () => {
     try {
       const params: any = { page: currentPage.toString(), limit: '12' };
       if (search) params.search = search;
-      const res = await productsApi.list(params.page, params.limit, params.search);
+      const res = await productsApi.list({ page: params.page, limit: params.limit, search: params.search });
       if (res.success) {
         let filtered = res.data;
         // Client-side filter for price/color/size/category (backend may not support all)

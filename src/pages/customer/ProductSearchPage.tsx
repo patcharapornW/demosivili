@@ -49,10 +49,23 @@ export const ProductSearchPage: React.FC = () => {
     fetchProducts();
   }, [currentPage]);
 
-  const fetchProducts = async () => {
+  const fetchProducts = async (overrides?: {
+    page?: number;
+    search?: string;
+    filterCategory?: string;
+    filterMinPrice?: string;
+    filterMaxPrice?: string;
+  }) => {
     setLoading(true);
     try {
-      const res = await productsApi.list(String(currentPage), '12', search || undefined);
+      const res = await productsApi.list({
+        page: String(overrides?.page ?? currentPage),
+        limit: '12',
+        search: overrides && 'search' in overrides ? (overrides.search || undefined) : (search || undefined),
+        categoryId: overrides && 'filterCategory' in overrides ? (overrides.filterCategory || undefined) : (filterCategory || undefined),
+        minPrice: overrides && 'filterMinPrice' in overrides ? (overrides.filterMinPrice || undefined) : (filterMinPrice || undefined),
+        maxPrice: overrides && 'filterMaxPrice' in overrides ? (overrides.filterMaxPrice || undefined) : (filterMaxPrice || undefined),
+      });
       if (res.success) {
         setProducts(res.data);
         setTotalPages(res.meta.totalPages);
@@ -65,14 +78,20 @@ export const ProductSearchPage: React.FC = () => {
     }
   };
 
-  // ── Debounced search ──
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    searchTimeout.current = setTimeout(() => {
-      setCurrentPage(1);
-      fetchProducts();
-    }, 400);
+  const handleSearchClick = () => {
+    setCurrentPage(1);
+    fetchProducts({ page: 1 });
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      handleSearchClick();
+    }
+  };
+
+  const handleFilterChange = (setter: React.Dispatch<React.SetStateAction<string>>, value: string) => {
+    setter(value);
+    // Note: To avoid over-fetching while typing price, user can click Search button.
   };
 
   // ── Barcode detected ──
@@ -81,24 +100,12 @@ export const ProductSearchPage: React.FC = () => {
     setSearchMode('barcode');
     setSearch(code);
     setCurrentPage(1);
-    // Search will trigger via the effect
-    setTimeout(() => fetchProducts(), 100);
+    fetchProducts({ page: 1, search: code });
   };
 
-  // ── Filter products client-side ──
+  // ── Filter products client-side for color & size ONLY ──
   const filteredProducts = products.filter(product => {
-    // Category filter
-    if (filterCategory && product.categoryId !== Number(filterCategory)) return false;
-
-    // Price filter (check all variants)
-    if (filterMinPrice || filterMaxPrice) {
-      const prices = product.variants.map(v => v.price);
-      const minP = filterMinPrice ? Number(filterMinPrice) : 0;
-      const maxP = filterMaxPrice ? Number(filterMaxPrice) : Infinity;
-      if (!prices.some(p => p >= minP && p <= maxP)) return false;
-    }
-
-    // SKU filter
+    // SKU filter (Server might filter by SKU string, but we also ensure strictly locally if mode=sku)
     if (searchMode === 'sku' && search) {
       const skuMatch = product.variants.some(v =>
         v.sku.toLowerCase().includes(search.toLowerCase())
@@ -171,7 +178,13 @@ export const ProductSearchPage: React.FC = () => {
     setFilterSize('');
     setSearchMode('name');
     setCurrentPage(1);
-    setTimeout(() => fetchProducts(), 100);
+    fetchProducts({
+      page: 1,
+      search: '',
+      filterCategory: '',
+      filterMinPrice: '',
+      filterMaxPrice: '',
+    });
   };
 
   // ── Extract available colors and sizes from all products ──
@@ -235,7 +248,8 @@ export const ProductSearchPage: React.FC = () => {
                 t('products.search')
               }
               value={search}
-              onChange={e => handleSearchChange(e.target.value)}
+              onChange={e => setSearch(e.target.value)}
+              onKeyDown={handleKeyDown}
             />
             {searchMode === 'barcode' && (
               <button
@@ -246,6 +260,12 @@ export const ProductSearchPage: React.FC = () => {
                 📷 สแกน
               </button>
             )}
+            <button
+              className="btn btn--primary search-bar__search-btn"
+              onClick={handleSearchClick}
+            >
+              🔍 ค้นหา
+            </button>
             <button
               className={`btn ${showFilters ? 'btn--primary' : 'btn--secondary'} search-bar__filter-btn`}
               onClick={() => setShowFilters(!showFilters)}

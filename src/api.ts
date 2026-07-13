@@ -158,11 +158,21 @@ export const authApi = {
 
 // 2. Products API
 export const productsApi = {
-  list: (page?: string, limit?: string, search?: string): Promise<PaginatedProductResponse> => {
+  list: (paramsObj?: {
+    page?: string;
+    limit?: string;
+    search?: string;
+    categoryId?: string;
+    minPrice?: string;
+    maxPrice?: string;
+  }): Promise<PaginatedProductResponse> => {
     const params = new URLSearchParams();
-    if (page) params.append('page', page);
-    if (limit) params.append('limit', limit);
-    if (search) params.append('search', search);
+    if (paramsObj?.page) params.append('page', paramsObj.page);
+    if (paramsObj?.limit) params.append('limit', paramsObj.limit);
+    if (paramsObj?.search) params.append('search', paramsObj.search);
+    if (paramsObj?.categoryId) params.append('categoryId', paramsObj.categoryId);
+    if (paramsObj?.minPrice) params.append('minPrice', paramsObj.minPrice);
+    if (paramsObj?.maxPrice) params.append('maxPrice', paramsObj.maxPrice);
     const query = params.toString() ? `?${params.toString()}` : '';
     return request(`/api/products${query}`);
   },

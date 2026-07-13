@@ -366,7 +366,7 @@ const ShopBuilder: React.FC = () => {
     const fetchData = async () => {
       try {
         const [pRes, cRes, catRes] = await Promise.all([
-          productsApi.list('1', '50'),
+          productsApi.list({ page: '1', limit: '50' }),
           adminCouponsApi.list(),
           adminCategoriesApi.list(),
         ]);
